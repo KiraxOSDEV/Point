@@ -33,6 +33,8 @@ typedef struct __attribute__((packed)) {
 
 static idt_gate_t idt[32];
 extern uintptr_t isr_stub_table[32];
+extern const uint8_t stage3_logo_start[];
+extern const uint8_t stage3_logo_end[];
 
 static uint32_t read_physical_u32(uintptr_t address) {
     uint32_t value;
@@ -126,6 +128,28 @@ static void print_memory_map(void) {
     text_write(" MB\n");
 }
 
+static void draw_logo(void) {
+    const uintptr_t logo_size =
+        (uintptr_t)stage3_logo_end - (uintptr_t)stage3_logo_start;
+    if (logo_size < 4) {
+        return;
+    }
+
+    const uint16_t width =
+        (uint16_t)stage3_logo_start[0] |
+        ((uint16_t)stage3_logo_start[1] << 8);
+    const uint16_t height =
+        (uint16_t)stage3_logo_start[2] |
+        ((uint16_t)stage3_logo_start[3] << 8);
+    const uint64_t required_size =
+        4 + (uint64_t)width * height * sizeof(uint16_t);
+    if (width == 0 || height == 0 || required_size > logo_size) {
+        return;
+    }
+
+    fb_draw_rgb565_centered(stage3_logo_start + 4, width, height);
+}
+
 void exception_handler(uint64_t vector, uint64_t error, uint64_t rip) {
     text_set_color(0x0C);
     text_write("EXC VEC 0X");
@@ -143,6 +167,7 @@ void stage3_main(uint32_t boot_info_address) {
     framebuffer_init();
     text_init();
     text_clear();
+    draw_logo();
 
     for (uint32_t phase = 0; phase < 5; ++phase) {
         text_debug_block(phase, 0x0000FF00u);

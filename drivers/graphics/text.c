@@ -26,8 +26,9 @@ static void draw_glyph(char character) {
 
     for (uint32_t row = 0; row < 8; ++row) {
         for (uint32_t column = 0; column < 8; ++column) {
+            /* The original font stores the leftmost pixel in bit 0. */
             const uint32_t color =
-                (glyph[row] & (1u << (7 - column))) ? foreground : 0;
+                (glyph[row] & (1u << column)) ? foreground : 0;
             fb_putpixel(x + column, y + row * 2, color);
             fb_putpixel(x + column, y + row * 2 + 1, color);
         }

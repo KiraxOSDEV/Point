@@ -8,7 +8,11 @@ mkdir -p "$o"
 
 nasm -Iboot/ -f bin boot/stage1.asm -o "$o/s1.bin"
 nasm -Iboot/ -f bin boot/stage2.asm -o "$o/s2.bin"
+gcc -std=c11 -O2 -Wall -Wextra -Werror \
+    tools/bmp_to_rgb565.c -o "$o/bmp_to_rgb565"
+"$o/bmp_to_rgb565" assets/point.bmp "$o/point_logo.rgb565"
 nasm -f elf64 boot/stage3_entry.asm -o "$o/stage3_entry.o"
+nasm -f elf64 boot/logo_data.asm -o "$o/logo_data.o"
 
 cflags="-m64 -std=gnu11 -O2 -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mcmodel=small -Wall -Wextra -Werror"
 gcc $cflags -I. -c boot/stage3.c -o "$o/stage3.o"
@@ -17,7 +21,7 @@ gcc $cflags -I. -c drivers/graphics/framebuffer.c -o "$o/framebuffer.o"
 gcc $cflags -I. -c drivers/graphics/text.c -o "$o/text.o"
 
 ld -m elf_x86_64 -nostdlib --build-id=none -T boot/stage3.ld \
-    -o "$o/stage3.elf" "$o/stage3_entry.o" "$o/stage3.o" \
+    -o "$o/stage3.elf" "$o/stage3_entry.o" "$o/logo_data.o" "$o/stage3.o" \
     "$o/vbe.o" "$o/framebuffer.o" "$o/text.o"
 objcopy -O binary "$o/stage3.elf" "$o/s3.bin"
 
