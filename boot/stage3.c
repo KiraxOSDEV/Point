@@ -1,20 +1,12 @@
 #include <stdint.h>
 
 #include "../drivers/graphics/framebuffer.h"
+#include "../include/memory/pmm.h"
 #include "../drivers/graphics/text.h"
 #include "../drivers/graphics/vbe.h"
 
 #define BOOT_INFO_ADDR 0x0500u
 #define BOOT_MAGIC     0x4E494F50u
-#define E820_COUNT_ADDR 0x051Cu
-#define E820_MAP_ADDR   0x1000u
-
-typedef struct __attribute__((packed)) {
-    uint64_t base;
-    uint64_t length;
-    uint32_t type;
-    uint32_t attributes;
-} e820_entry_t;
 
 typedef struct __attribute__((packed)) {
     uint16_t offset_low;
@@ -102,23 +94,20 @@ static void print_framebuffer_info(void) {
 }
 
 static void print_memory_map(void) {
-    const uint32_t count = read_physical_u32(E820_COUNT_ADDR);
-    const e820_entry_t *entries =
-        (const e820_entry_t *)(uintptr_t)E820_MAP_ADDR;
+    const memory_map_t map = get_mmap();
     uint64_t usable_bytes = 0;
-    uint32_t safe_count = count > 128 ? 128 : count;
 
     text_write("E820 BASE LEN TYPE\n");
-    for (uint32_t i = 0; i < safe_count; ++i) {
-        const e820_entry_t *entry = &entries[i];
-        text_write_hex(entry->base, 16);
+    for (uint32_t i = 0; i < map.count; ++i) {
+        const mmap_entry_t *entry = &map.entries[i];
+        text_write_hex(entry->base_addr, 16);
         text_putc(' ');
         text_write_hex(entry->length, 16);
         text_putc(' ');
         text_write(e820_type_name(entry->type));
         text_putc('\n');
 
-        if (entry->type == 1) {
+        if (entry->type == MMAP_TYPE_USABLE) {
             usable_bytes += entry->length;
         }
     }
@@ -126,6 +115,40 @@ static void print_memory_map(void) {
     text_write("USABLE MEM: ");
     text_write_dec(usable_bytes >> 20);
     text_write(" MB\n");
+}
+
+static void test_pmm(void) {
+    const uint64_t free_before = pmm_get_free_memory();
+    uint8_t *probe = (uint8_t *)pmm_calloc(PAGE_SIZE);
+    if (probe == 0) {
+        text_set_color(0x0C);
+        text_write("PMM TEST FAILED: ALLOCATION\n");
+        text_set_color(0x07);
+        return;
+    }
+
+    const uint64_t physical_address = pmm_get_phys_addr(probe);
+    uint8_t zeroed = 1;
+    for (uint64_t i = 0; i < PAGE_SIZE; ++i) {
+        if (probe[i] != 0) {
+            zeroed = 0;
+            break;
+        }
+    }
+
+    pmm_free(probe);
+    if (!zeroed || pmm_get_free_memory() != free_before) {
+        text_set_color(0x0C);
+        text_write("PMM TEST FAILED: FREE/ZERO\n");
+        text_set_color(0x07);
+        return;
+    }
+
+    text_set_color(0x0A);
+    text_write("PMM TEST OK, PAGE AT 0X");
+    text_write_hex(physical_address, 16);
+    text_putc('\n');
+    text_set_color(0x07);
 }
 
 static void draw_logo(void) {
@@ -191,6 +214,11 @@ void stage3_main(uint32_t boot_info_address) {
 
     text_set_color(0x07);
     print_memory_map();
+
+    init_pmm();
+    pmm_map_high_memory();
+    pmm_print_stats();
+    test_pmm();
 
     text_set_color(0x0A);
     text_write("STAGE3 OK\n");

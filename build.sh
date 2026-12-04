@@ -19,10 +19,11 @@ gcc $cflags -I. -c boot/stage3.c -o "$o/stage3.o"
 gcc $cflags -I. -c drivers/graphics/vbe.c -o "$o/vbe.o"
 gcc $cflags -I. -c drivers/graphics/framebuffer.c -o "$o/framebuffer.o"
 gcc $cflags -I. -c drivers/graphics/text.c -o "$o/text.o"
+gcc $cflags -I. -c drivers/memory/pmm.c -o "$o/pmm.o"
 
 ld -m elf_x86_64 -nostdlib --build-id=none -T boot/stage3.ld \
     -o "$o/stage3.elf" "$o/stage3_entry.o" "$o/logo_data.o" "$o/stage3.o" \
-    "$o/vbe.o" "$o/framebuffer.o" "$o/text.o"
+    "$o/vbe.o" "$o/framebuffer.o" "$o/text.o" "$o/pmm.o"
 objcopy -O binary "$o/stage3.elf" "$o/s3.bin"
 
 a=$(wc -c < $o/s1.bin)
