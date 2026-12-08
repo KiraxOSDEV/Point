@@ -124,11 +124,6 @@ static void remove_region(uint32_t index) {
     --free_region_count;
 }
 
-/*
- * Insert a free range in address order, joining overlap and adjacency.
- * E820 maps normally do not overlap, but merging here prevents double counts
- * if firmware reports adjacent or overlapping usable entries.
- */
 static int insert_region(uint64_t base, uint64_t length) {
     if (length == 0 || base >= physical_map_limit ||
         length > physical_map_limit - base) {
@@ -166,10 +161,6 @@ static int insert_region(uint64_t base, uint64_t length) {
     return 1;
 }
 
-/*
- * Remove a reservation from the free ranges. Both ends are rounded out to
- * page boundaries so no page overlapping reserved memory can be allocated.
- */
 static void subtract_reserved_range(uint64_t base, uint64_t length) {
     if (length == 0 || base > UINT64_MAX - length) {
         return;
@@ -217,7 +208,6 @@ static void subtract_reserved_range(uint64_t base, uint64_t length) {
             continue;
         }
 
-        /* The reservation splits one range into a left and a right range. */
         const uint64_t right_length = region_end_value - cut_end;
         free_regions[i].length = cut_start - region_start;
         if (free_region_count < PMM_MAX_FREE_REGIONS) {
@@ -229,7 +219,6 @@ static void subtract_reserved_range(uint64_t base, uint64_t length) {
             ++free_region_count;
             i += 2;
         } else {
-            /* Fail closed: keep the left side, never expose reserved pages. */
             ++i;
         }
     }
@@ -304,10 +293,6 @@ void init_pmm(void) {
         }
     }
 
-    /*
-     * E820 reserved entries override any overlapping usable ranges. ACPI
-     * reclaimable memory stays reserved until the kernel has ACPI support.
-     */
     for (uint32_t i = 0; i < memory_map.count; ++i) {
         const mmap_entry_t *entry = &memory_map.entries[i];
         if (entry->type == MMAP_TYPE_USABLE || entry->length == 0) {
@@ -534,15 +519,15 @@ void *pmm_calloc(uint64_t size) {
     return pmm_malloc(size);
 }
 
-void pmm_free(void *ptr) {
+int pmm_free(void *ptr) {
     if (ptr == 0) {
-        return;
+        return 0;
     }
 
     const uint64_t base = (uint64_t)(uintptr_t)ptr;
     if (base < HEAP_START || base >= physical_map_limit ||
         (base & (PAGE_SIZE - 1)) != 0) {
-        return;
+        return 0;
     }
 
     lock_pmm();
@@ -554,7 +539,7 @@ void pmm_free(void *ptr) {
         const uint64_t length = allocations[i].length;
         if (!insert_region(base, length)) {
             unlock_pmm();
-            return;
+            return 0;
         }
 
         allocations[i].active = 0;
@@ -563,9 +548,10 @@ void pmm_free(void *ptr) {
         --allocation_count;
         used_memory -= length;
         unlock_pmm();
-        return;
+        return 1;
     }
     unlock_pmm();
+    return 0;
 }
 
 void pmm_print_stats(void) {

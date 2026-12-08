@@ -35,7 +35,7 @@ void init_pmm(void);
 void pmm_map_high_memory(void);
 void *pmm_malloc(uint64_t size);
 void *pmm_calloc(uint64_t size);
-void pmm_free(void *ptr);
+int pmm_free(void *ptr);
 void pmm_print_stats(void);
 void pmm_defragment(void);
 uint64_t pmm_get_total_memory(void);

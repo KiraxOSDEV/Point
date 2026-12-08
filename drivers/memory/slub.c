@@ -215,12 +215,13 @@ void kfree(void *ptr) {
 
     const uint64_t address = (uint64_t)(uintptr_t)ptr;
     if ((address & (PAGE_SIZE - 1)) == 0) {
-        pmm_free(ptr);
-        lock_slub();
-        if (large_active != 0) {
-            --large_active;
+        if (pmm_free(ptr)) {
+            lock_slub();
+            if (large_active != 0) {
+                --large_active;
+            }
+            unlock_slub();
         }
-        unlock_slub();
         return;
     }
 

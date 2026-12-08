@@ -26,7 +26,6 @@ static void draw_glyph(char character) {
 
     for (uint32_t row = 0; row < 8; ++row) {
         for (uint32_t column = 0; column < 8; ++column) {
-            /* The original font stores the leftmost pixel in bit 0. */
             const uint32_t color =
                 (glyph[row] & (1u << column)) ? foreground : 0;
             fb_putpixel(x + column, y + row * 2, color);
@@ -73,12 +72,36 @@ void text_set_color(uint8_t color) {
     current_color = color;
 }
 
+static void text_scroll(void) {
+    if (vbe_is_available()) {
+        const uint32_t pitch = vbe_get_pitch();
+        volatile uint8_t *fb = vbe_get_framebuffer();
+        const uint32_t top = first_row * 16 * pitch;
+        const uint32_t n = (rows - first_row - 1) * 16 * pitch;
+        const uint32_t s = 16 * pitch;
+        for (uint32_t i = 0; i < n; ++i) {
+            fb[top + i] = fb[top + s + i];
+        }
+        fb_fill_rect(0, (rows - 1) * 16, fb_get_width(), 16, 0);
+    } else {
+        volatile uint16_t *v = (volatile uint16_t *)(uintptr_t)0xB8000;
+        const uint32_t n = (rows - first_row - 1) * columns;
+        for (uint32_t i = 0; i < n; ++i) {
+            v[first_row * columns + i] = v[(first_row + 1) * columns + i];
+        }
+        for (uint32_t i = 0; i < columns; ++i) {
+            v[(rows - 1) * columns + i] = 0x0720;
+        }
+    }
+    cursor_row = rows - 1;
+}
+
 void text_putc(char character) {
     if (character == '\n') {
         cursor_column = 0;
         ++cursor_row;
         if (cursor_row >= rows) {
-            text_clear();
+            text_scroll();
         }
         return;
     }

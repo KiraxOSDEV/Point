@@ -2,7 +2,7 @@ bits 64
 
 %define STACK_TOP 0x80000
 
-section .text.entry
+section .text.entry progbits alloc exec nowrite align=16
 global stage3_entry
 extern stage3_main
 extern __bss_start

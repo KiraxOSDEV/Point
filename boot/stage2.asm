@@ -130,6 +130,8 @@ detect_memory:
     cmp eax, 0x534D4150
     jne .done
     jcxz .skip
+    test byte [di + 20], 1
+    jz .skip
     inc bp
     add di, 24
 .skip:
