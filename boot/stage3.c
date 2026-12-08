@@ -2,6 +2,7 @@
 
 #include "../drivers/graphics/framebuffer.h"
 #include "../include/memory/pmm.h"
+#include "../include/memory/slub.h"
 #include "../drivers/graphics/text.h"
 #include "../drivers/graphics/vbe.h"
 
@@ -185,6 +186,64 @@ void exception_handler(uint64_t vector, uint64_t error, uint64_t rip) {
     halt_forever();
 }
 
+static void test_slub(void) {
+    const uint64_t pages_before = pmm_get_used_memory();
+    void *objects[96];
+    uint32_t ok = 1;
+
+    for (uint32_t i = 0; i < 96; ++i) {
+        const uint64_t size = 16u + (uint64_t)(i % 12u) * 80u;
+        uint8_t *object = (uint8_t *)kzalloc(size);
+        if (object == 0) {
+            ok = 0;
+            objects[i] = 0;
+            continue;
+        }
+        for (uint64_t j = 0; j < size; ++j) {
+            if (object[j] != 0) {
+                ok = 0;
+            }
+            object[j] = (uint8_t)(i + 1);
+        }
+        objects[i] = object;
+    }
+
+    void *large = kmalloc(8192);
+    if (large == 0) {
+        ok = 0;
+    }
+
+    for (uint32_t i = 0; i < 96; ++i) {
+        const uint64_t size = 16u + (uint64_t)(i % 12u) * 80u;
+        const uint8_t *object = (const uint8_t *)objects[i];
+        if (object == 0) {
+            continue;
+        }
+        for (uint64_t j = 0; j < size; ++j) {
+            if (object[j] != (uint8_t)(i + 1)) {
+                ok = 0;
+            }
+        }
+    }
+
+    for (uint32_t i = 0; i < 96; ++i) {
+        kfree(objects[i]);
+    }
+    kfree(large);
+
+    if (!ok || slub_get_active_objects() != 0 ||
+        pmm_get_used_memory() > pages_before + PAGE_SIZE * 12u) {
+        text_set_color(0x0C);
+        text_write("SLUB TEST FAILED\n");
+        text_set_color(0x07);
+        return;
+    }
+
+    text_set_color(0x0A);
+    text_write("SLUB TEST OK\n");
+    text_set_color(0x07);
+}
+
 void stage3_main(uint32_t boot_info_address) {
     idt_init();
     framebuffer_init();
@@ -219,6 +278,10 @@ void stage3_main(uint32_t boot_info_address) {
     pmm_map_high_memory();
     pmm_print_stats();
     test_pmm();
+
+    slub_init();
+    test_slub();
+    slub_print_stats();
 
     text_set_color(0x0A);
     text_write("STAGE3 OK\n");
