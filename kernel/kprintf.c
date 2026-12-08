@@ -43,6 +43,10 @@ void kprintf_init(void) {
     serial_init(SERIAL_COM1);
 }
 
+void kprintf_force_unlock(void) {
+    kprintf_lock = 0;
+}
+
 void kputc(char character) {
     if (screen_enabled) {
         text_putc(character);

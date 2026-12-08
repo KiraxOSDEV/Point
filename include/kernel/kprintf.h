@@ -10,6 +10,7 @@
 #define KLOG_ERROR 3
 
 void kprintf_init(void);
+void kprintf_force_unlock(void);
 void kputc(char character);
 void kputs(const char *string);
 int kprintf(const char *format, ...) __attribute__((format(printf, 1, 2)));

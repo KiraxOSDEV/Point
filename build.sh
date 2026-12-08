@@ -23,11 +23,13 @@ gcc $cflags -Iinclude -c drivers/memory/pmm.c -o "$o/pmm.o"
 gcc $cflags -Iinclude -c drivers/memory/slub.c -o "$o/slub.o"
 gcc $cflags -Iinclude -c drivers/serial/serial.c -o "$o/serial.o"
 gcc $cflags -Iinclude -c kernel/kprintf.c -o "$o/kprintf.o"
+gcc $cflags -Iinclude -c kernel/gdt.c -o "$o/gdt.o"
+gcc $cflags -Iinclude -c kernel/idt.c -o "$o/idt.o"
 
 ld -m elf_x86_64 -nostdlib --build-id=none -T boot/stage3.ld \
     -o "$o/stage3.elf" "$o/stage3_entry.o" "$o/logo_data.o" "$o/stage3.o" \
     "$o/vbe.o" "$o/framebuffer.o" "$o/text.o" "$o/pmm.o" "$o/slub.o" \
-    "$o/serial.o" "$o/kprintf.o"
+    "$o/serial.o" "$o/kprintf.o" "$o/gdt.o" "$o/idt.o"
 objcopy -O binary "$o/stage3.elf" "$o/s3.bin"
 
 a=$(wc -c < $o/s1.bin)

@@ -6,28 +6,13 @@
 #include "../include/kernel/kprintf.h"
 #include "../include/graphics/text.h"
 #include "../include/graphics/vbe.h"
+#include "../include/kernel/gdt.h"
+#include "../include/kernel/idt.h"
 #include "../include/serial/serial.h"
 
 #define BOOT_INFO_ADDR 0x0500u
 #define BOOT_MAGIC     0x4E494F50u
 
-typedef struct __attribute__((packed)) {
-    uint16_t offset_low;
-    uint16_t selector;
-    uint8_t ist;
-    uint8_t attributes;
-    uint16_t offset_middle;
-    uint32_t offset_high;
-    uint32_t reserved;
-} idt_gate_t;
-
-typedef struct __attribute__((packed)) {
-    uint16_t limit;
-    uint64_t base;
-} idt_register_t;
-
-static idt_gate_t idt[32];
-extern uintptr_t isr_stub_table[32];
 extern const uint8_t stage3_logo_start[];
 extern const uint8_t stage3_logo_end[];
 
@@ -45,25 +30,6 @@ static void halt_forever(void) {
     for (;;) {
         __asm__ volatile ("hlt");
     }
-}
-
-static void idt_init(void) {
-    for (uint32_t i = 0; i < 32; ++i) {
-        const uintptr_t address = isr_stub_table[i];
-        idt[i].offset_low = (uint16_t)address;
-        idt[i].selector = 0x08;
-        idt[i].ist = 0;
-        idt[i].attributes = 0x8E;
-        idt[i].offset_middle = (uint16_t)(address >> 16);
-        idt[i].offset_high = (uint32_t)(address >> 32);
-        idt[i].reserved = 0;
-    }
-
-    const idt_register_t idtr = {
-        .limit = (uint16_t)(sizeof(idt) - 1),
-        .base = (uint64_t)(uintptr_t)idt
-    };
-    __asm__ volatile ("lidt %0" : : "m"(idtr));
 }
 
 static const char *e820_type_name(uint32_t type) {
@@ -176,18 +142,6 @@ static void draw_logo(void) {
     fb_draw_rgb565_centered(stage3_logo_start + 4, width, height);
 }
 
-void exception_handler(uint64_t vector, uint64_t error, uint64_t rip) {
-    text_set_color(0x0C);
-    text_write("EXC VEC 0X");
-    text_write_hex(vector, 2);
-    text_write(" ERR 0X");
-    text_write_hex(error, 16);
-    text_write(" RIP 0X");
-    text_write_hex(rip, 16);
-    text_putc('\n');
-    halt_forever();
-}
-
 static void test_slub(void) {
     const uint64_t pages_before = pmm_get_used_memory();
     void *objects[96];
@@ -247,6 +201,7 @@ static void test_slub(void) {
 }
 
 void stage3_main(uint32_t boot_info_address) {
+    gdt_init();
     idt_init();
     framebuffer_init();
     text_init();
@@ -267,7 +222,7 @@ void stage3_main(uint32_t boot_info_address) {
     text_write("PO STAGE3 KERNEL, LONG MODE\n");
 
     text_set_color(0x0A);
-    text_write("GDT LOADED\n");
+    text_write("GDT LOADED, TSS LOADED, 3 IST STACKS\n");
     text_write("IDT LOADED, 32 EXCEPTIONS\n");
 
     text_set_color(0x0B);
