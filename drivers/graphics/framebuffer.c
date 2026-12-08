@@ -1,5 +1,5 @@
-#include "framebuffer.h"
-#include "vbe.h"
+#include "../include/graphics/framebuffer.h"
+#include "../include/graphics/vbe.h"
 
 void framebuffer_init(void) {
     vbe_init();

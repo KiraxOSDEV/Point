@@ -1,8 +1,8 @@
-#include "text.h"
+#include "../include/graphics/text.h"
 
-#include "font8x8.h"
-#include "framebuffer.h"
-#include "vbe.h"
+#include "../include/graphics/font8x8.h"
+#include "../include/graphics/framebuffer.h"
+#include "../include/graphics/vbe.h"
 
 static const uint32_t palette[16] = {
     0x00000000, 0x000000AA, 0x0000AA00, 0x0000AAAA,

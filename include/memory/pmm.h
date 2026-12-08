@@ -3,7 +3,6 @@
 
 #include <stdint.h>
 
-/* Stage 2 stores the E820 map below 4 GiB, where the boot tables map it. */
 #define MMAP_ADDR               0x1000u
 #define MMAP_COUNT_ADDR         0x051Cu
 #define MMAP_MAX_ENTRIES        128u
@@ -31,7 +30,6 @@ typedef struct {
     mmap_entry_t *entries;
 } memory_map_t;
 
-/* Allocations are page-aligned, contiguous, identity-mapped and zero-filled. */
 memory_map_t get_mmap(void);
 void init_pmm(void);
 void pmm_map_high_memory(void);

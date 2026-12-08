@@ -15,16 +15,19 @@ nasm -f elf64 boot/stage3_entry.asm -o "$o/stage3_entry.o"
 nasm -f elf64 boot/logo_data.asm -o "$o/logo_data.o"
 
 cflags="-m64 -std=gnu11 -O2 -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -mno-red-zone -mno-sse -mno-sse2 -mno-mmx -mcmodel=small -Wall -Wextra -Werror"
-gcc $cflags -I. -c boot/stage3.c -o "$o/stage3.o"
-gcc $cflags -I. -c drivers/graphics/vbe.c -o "$o/vbe.o"
-gcc $cflags -I. -c drivers/graphics/framebuffer.c -o "$o/framebuffer.o"
-gcc $cflags -I. -c drivers/graphics/text.c -o "$o/text.o"
-gcc $cflags -I. -c drivers/memory/pmm.c -o "$o/pmm.o"
-gcc $cflags -I. -c drivers/memory/slub.c -o "$o/slub.o"
+gcc $cflags -Iinclude -c boot/stage3.c -o "$o/stage3.o"
+gcc $cflags -Iinclude -c drivers/graphics/vbe.c -o "$o/vbe.o"
+gcc $cflags -Iinclude -c drivers/graphics/framebuffer.c -o "$o/framebuffer.o"
+gcc $cflags -Iinclude -c drivers/graphics/text.c -o "$o/text.o"
+gcc $cflags -Iinclude -c drivers/memory/pmm.c -o "$o/pmm.o"
+gcc $cflags -Iinclude -c drivers/memory/slub.c -o "$o/slub.o"
+gcc $cflags -Iinclude -c drivers/serial/serial.c -o "$o/serial.o"
+gcc $cflags -Iinclude -c kernel/kprintf.c -o "$o/kprintf.o"
 
 ld -m elf_x86_64 -nostdlib --build-id=none -T boot/stage3.ld \
     -o "$o/stage3.elf" "$o/stage3_entry.o" "$o/logo_data.o" "$o/stage3.o" \
-    "$o/vbe.o" "$o/framebuffer.o" "$o/text.o" "$o/pmm.o" "$o/slub.o"
+    "$o/vbe.o" "$o/framebuffer.o" "$o/text.o" "$o/pmm.o" "$o/slub.o" \
+    "$o/serial.o" "$o/kprintf.o"
 objcopy -O binary "$o/stage3.elf" "$o/s3.bin"
 
 a=$(wc -c < $o/s1.bin)

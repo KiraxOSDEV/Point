@@ -1,9 +1,9 @@
-#include "../../include/memory/slub.h"
+#include "../include/memory/slub.h"
 
 #include <stdint.h>
 
-#include "../../include/memory/pmm.h"
-#include "../../drivers/graphics/text.h"
+#include "../include/memory/pmm.h"
+#include "../include/graphics/text.h"
 
 #define SLUB_MAGIC        0x42554C53u
 #define SLUB_CACHE_COUNT  12u

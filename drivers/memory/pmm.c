@@ -1,8 +1,8 @@
-#include "../../include/memory/pmm.h"
+#include "../include/memory/pmm.h"
 
 #include <stdint.h>
 
-#include "../../drivers/graphics/text.h"
+#include "../include/graphics/text.h"
 
 #define PMM_MAX_FREE_REGIONS 2048u
 #define PMM_MAX_ALLOCATIONS  2048u

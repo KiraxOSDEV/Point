@@ -1,4 +1,4 @@
-#include "vbe.h"
+#include "../include/graphics/vbe.h"
 
 static vbe_info_t vbe;
 

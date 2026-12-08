@@ -1,10 +1,12 @@
 #include <stdint.h>
 
-#include "../drivers/graphics/framebuffer.h"
+#include "../include/graphics/framebuffer.h"
 #include "../include/memory/pmm.h"
 #include "../include/memory/slub.h"
-#include "../drivers/graphics/text.h"
-#include "../drivers/graphics/vbe.h"
+#include "../include/kernel/kprintf.h"
+#include "../include/graphics/text.h"
+#include "../include/graphics/vbe.h"
+#include "../include/serial/serial.h"
 
 #define BOOT_INFO_ADDR 0x0500u
 #define BOOT_MAGIC     0x4E494F50u
@@ -274,6 +276,9 @@ void stage3_main(uint32_t boot_info_address) {
     text_set_color(0x07);
     print_memory_map();
 
+    kprintf_init();
+    kinfo("serial %s, kprintf ready", serial_is_available() ? "COM1 ok" : "absent");
+
     init_pmm();
     pmm_map_high_memory();
     pmm_print_stats();
@@ -282,6 +287,8 @@ void stage3_main(uint32_t boot_info_address) {
     slub_init();
     test_slub();
     slub_print_stats();
+    kinfo("slub active objects %lu, pages %lu", slub_get_active_objects(), slub_get_slab_pages());
+    kinfo("pmm free %lu MB of %lu MB", pmm_get_free_memory() >> 20, pmm_get_total_memory() >> 20);
 
     text_set_color(0x0A);
     text_write("STAGE3 OK\n");
